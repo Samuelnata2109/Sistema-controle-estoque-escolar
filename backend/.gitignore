@@ -1,0 +1,29 @@
+# Dependências
+node_modules/
+
+# Arquivos compilados
+dist/
+
+# Variáveis de ambiente
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Arquivos temporários
+*.tsbuildinfo
+
+# Arquivos gerados pela compilação do TypeScript
+prisma.config.js
+prisma.config.d.ts
+prisma.config.js.map
+prisma.config.d.ts.map
+
+# Configurações locais de ferramentas
+.agents/
+.claude/
+.cursor/
+.devin/

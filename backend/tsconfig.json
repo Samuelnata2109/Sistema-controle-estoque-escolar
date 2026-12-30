@@ -7,9 +7,11 @@
 
     // Environment Settings
     // See also https://aka.ms/tsconfig/module
-    "module": "commonjs",
+    "module": "Nodenext",
     "target": "es2022",
-    "types": [],
+    "types": [
+      "node"
+    ],
     "lib": ["es2022"],
     // For nodejs:
     // "lib": ["esnext"],
@@ -44,5 +46,8 @@
 
     "esModuleInterop": true,
     "resolveJsonModule": true,
-  }
+    "moduleResolution": "Nodenext",
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }
