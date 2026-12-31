@@ -1,3 +1,4 @@
+
 // use prisma-8
 
 capabilities {
@@ -5,22 +6,214 @@ capabilities {
   +postgresDriver
 }
 
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum UserRole {
+  GESTOR
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+enum MeasurementUnit {
+  KG
+  G
+  L
+  ML
+  UNIT
+}
+
+enum StockBaseUnit {
+  KG
+  L
+  UNIT
+}
+
+enum StockMovementType {
+  ENTRY
+  EXIT
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
+}
+
+model School {
+  id           Int      @id @default(autoincrement())
+  name         String
+  code         String   @unique
+  address      String
+  municipality String
+  state        String
+  isActive     Boolean  @default(true)
+
+  users        User[]
+
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  classrooms ClassRoom[]
+
+  foods          Food[]
+  receipts       Receipt[]
+  stockMovements StockMovement[]
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         UserRole @default(GESTOR)
+  isActive     Boolean  @default(true)
+
+  schoolId     Int
+  school       School   @relation(fields: [schoolId], references: [id])
+
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@index([schoolId])
+
+  attendanceRecords Attendance[] @relation("AttendanceRecordedBy")
+
+  receiptsRecorded Receipt[] @relation("ReceiptRecordedBy")
+
+  stockMovementsRecorded StockMovement[] @relation("StockMovementRecordedBy")
+}
+
+
+model ClassRoom {
+  id           Int      @id @default(autoincrement())
+  name         String
+  academicYear Int
+  shift        String
+
+  schoolId     Int
+  school       School   @relation(fields: [schoolId], references: [id])
+
+  students     Student[]
+
+  createdAt    DateTime @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@index([schoolId])
+}
+
+model Student {
+  id                Int      @id @default(autoincrement())
+  fullName          String
+  enrollmentNumber  String
+  callNumber        Int
+  isActive          Boolean  @default(true)
+
+  classroomId       Int
+  classroom         ClassRoom @relation(fields: [classroomId], references: [id])
+
+  schoolId          Int
+  attendances       Attendance[]
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+  updatedAt         temporal.UpdatedAt
+
+  @@unique([schoolId, enrollmentNumber])
+  @@unique([classroomId, callNumber])
+  @@index([schoolId])
+}
+
+model Attendance {
+  id           Int              @id @default(autoincrement())
+  date         DateTime
+  status       AttendanceStatus
+
+  studentId    Int
+  student      Student          @relation(fields: [studentId], references: [id])
+
+  recordedById Int
+  recordedBy   User             @relation("AttendanceRecordedBy", fields: [recordedById], references: [id])
+
+  createdAt    DateTime         @default(now()) @onCreate(now())
+  updatedAt    temporal.UpdatedAt
+
+  @@unique([studentId, date])
+  @@index([date])
+}
+
+
+model Food {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String?
+  baseUnit    StockBaseUnit
+  isActive    Boolean       @default(true)
+
+  schoolId    Int
+  school      School        @relation(fields: [schoolId], references: [id])
+
+  receiptItems   ReceiptItem[]
+  stockMovements StockMovement[]
+
+  createdAt   DateTime      @default(now()) @onCreate(now())
+  updatedAt   temporal.UpdatedAt
+
+  @@unique([schoolId, name])
+  @@index([schoolId])
+}
+
+model Receipt {
+  id                Int      @id @default(autoincrement())
+  receivedAt        DateTime
+  referenceDocument String?
+  notes             String?
+
+  schoolId          Int
+  school            School   @relation(fields: [schoolId], references: [id])
+
+  recordedById      Int
+  recordedBy        User     @relation("ReceiptRecordedBy", fields: [recordedById], references: [id])
+
+  items             ReceiptItem[]
+
+  createdAt         DateTime @default(now()) @onCreate(now())
+
+  @@index([schoolId, receivedAt])
+}
+
+model ReceiptItem {
+  id           Int             @id @default(autoincrement())
+  quantity     Decimal(as: string, precision: 12, scale: 3)
+  unit         MeasurementUnit
+  baseQuantity Decimal(as: string, precision: 12, scale: 3)
+
+  receiptId    Int
+  receipt      Receipt         @relation(fields: [receiptId], references: [id])
+
+  foodId       Int
+  food         Food            @relation(fields: [foodId], references: [id])
+
+  stockMovement StockMovement?
+
+  @@index([foodId])
+}
+
+model StockMovement {
+  id           Int               @id @default(autoincrement())
+  type         StockMovementType
+  quantity     Decimal(as: string, precision: 12, scale: 3)
+  occurredAt   DateTime
+  reason       String
+
+  schoolId     Int
+  school       School            @relation(fields: [schoolId], references: [id])
+
+  foodId       Int
+  food         Food              @relation(fields: [foodId], references: [id])
+
+  recordedById Int
+  recordedBy   User              @relation("StockMovementRecordedBy", fields: [recordedById], references: [id])
+
+  receiptItemId Int?             @unique
+  receiptItem   ReceiptItem?     @relation(fields: [receiptItemId], references: [id])
+
+  createdAt    DateTime          @default(now()) @onCreate(now())
+
+  @@index([schoolId, foodId, occurredAt])
 }
